@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS = {
     { name: 'Facebook', url: 'https://facebook.com/hashfood' },
     { name: 'X / Twitter', url: 'https://x.com/hashfood' },
   ],
-  categories: ['Burgers', 'Shawarma', 'Rolls', 'Mains', 'Sides', 'Drinks'],
+  categories: ['Burgers', 'Shawarma', 'Rolls', 'Pizza', 'BBQ', 'Mains', 'Sides', 'Drinks'],
 }
 
 export const SEED_MENU = [
@@ -55,6 +55,8 @@ export const SEED_MENU = [
   { name: 'Platter Shawarma', desc: 'Shawarma meat, rice, salad, two sauces.', price: 650, category: 'Shawarma' },
   { name: 'Zinger Paratha Roll', desc: 'Flaky paratha, zinger strip, raita sauce.', price: 380, category: 'Rolls' },
   { name: 'Beef Seekh Roll', desc: 'Seekh kebab, onion, mint chutney.', price: 420, category: 'Rolls' },
+  { name: 'Pepperoni Pizza', desc: 'Loaded with pepperoni, mozzarella, and rich tomato sauce.', price: 1200, category: 'Pizza', flavours: ['Classic', 'Tikka', 'Peri Peri'], variants: [{ label: 'Small', price: 1200 }, { label: 'Medium', price: 1700 }, { label: 'Large', price: 2200 }] },
+  { name: 'BBQ Chicken Platter', desc: 'Chargrilled chicken, smoky sauce, and fresh sides.', price: 950, category: 'BBQ', flavours: ['Hot BBQ', 'Tandoori', 'Mint'], variants: [{ label: 'Half', price: 950 }, { label: 'Full', price: 1800 }] },
   { name: 'Chicken Karahi (Half)', desc: 'Wok-cooked with tomato, ginger and green chilli. Serves 2.', price: 1450, category: 'Mains' },
   { name: 'Chicken Handi', desc: 'Creamy, slow cooked. Comes with 2 naan.', price: 1250, category: 'Mains' },
   { name: 'Masala Fries', desc: 'Crinkle fries tossed in chaat masala.', price: 250, category: 'Sides' },

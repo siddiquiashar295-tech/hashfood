@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getBackend, useMenu, useSettings, isDemo } from '../store'
-import { money, TYPES, totals } from '../util'
+import { getMenuItemTitle, money, normalizeFlavorList, parseVariantList, resolveMenuItemPrice, TYPES, totals } from '../util'
 import hashfoodLogo from '../../images/hashfood-logo.png'
 
 const loadLastOrder = () => {
@@ -21,16 +21,20 @@ const normalizeSocialLinks = (links) => {
     })
     .filter(Boolean)
 }
+const makeCartKey = (itemId, variant = '', flavour = '') => `${itemId}::${String(variant || '').trim().toLowerCase()}::${String(flavour || '').trim().toLowerCase()}`
 
 export default function Customer() {
   const [menu, menuReady] = useMenu()
   const [s] = useSettings()
   const [cart, setCart] = useState({})
   const [cat, setCat] = useState('All')
+  const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [type, setType] = useState('delivery')
   const [slideIndex, setSlideIndex] = useState(0)
+  const [optionItem, setOptionItem] = useState(null)
+  const [optionForm, setOptionForm] = useState({ variant: '', flavour: '' })
   const lastOrder = loadLastOrder()
 
   const bannerSlides = useMemo(() => {
@@ -60,25 +64,87 @@ export default function Customer() {
     const derived = menu.map((m) => m.category || 'Other')
     return ['All', ...Array.from(new Set([...custom, ...derived]))]
   }, [menu, s.categories])
-  const shown = useMemo(() => menu.filter((m) => cat === 'All' || (m.category || 'Other') === cat), [menu, cat])
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return menu.filter((m) => {
+      const okCat = cat === 'All' || (m.category || 'Other') === cat
+      if (!okCat) return false
+      if (!q) return true
+      const text = `${m.name || ''} ${m.desc || ''} ${(m.category || 'Other') || ''} ${(Array.isArray(m.flavours) ? m.flavours.join(' ') : '')} ${(Array.isArray(m.variants) ? m.variants.map((v) => v.label || v.name || '').join(' ') : '')}`.toLowerCase()
+      return text.includes(q)
+    })
+  }, [menu, cat, search])
+
+  const getItemQty = (itemId) => Object.values(cart).reduce((sum, entry) => sum + (entry?.itemId === itemId ? Number(entry.qty) || 0 : 0), 0)
+
+  const addMenuItem = (item, selectedVariant = '', selectedFlavor = '') => {
+    const key = makeCartKey(item.id, selectedVariant, selectedFlavor)
+    setCart((current) => {
+      const existing = current[key] || { itemId: item.id, qty: 0, variant: selectedVariant, flavour: selectedFlavor }
+      return {
+        ...current,
+        [key]: {
+          ...existing,
+          itemId: item.id,
+          qty: (Number(existing.qty) || 0) + 1,
+          variant: selectedVariant || '',
+          flavour: selectedFlavor || '',
+        },
+      }
+    })
+  }
+
+  const setQty = (id, q) => setCart((c) => {
+    const n = { ...c }
+    if (q <= 0) delete n[id]
+    else n[id] = { ...(n[id] || {}), qty: Math.min(Number(q) || 0, 30) }
+    return n
+  })
 
   const lines = useMemo(
-    () => menu.filter((m) => cart[m.id] > 0 && m.available !== false).map((m) => ({ id: m.id, name: m.name, price: Number(m.price) || 0, qty: cart[m.id] })),
+    () => Object.entries(cart).map(([key, entry]) => {
+      const item = menu.find((m) => m.id === entry?.itemId)
+      if (!item || entry?.qty === 0 || item.available === false) return null
+      const variantOptions = parseVariantList(item.variants || [])
+      const chosenVariant = variantOptions.find((v) => v.label === entry.variant) || null
+      const price = resolveMenuItemPrice(item, chosenVariant || entry.variant || null, entry.flavour || '', Number(item.price) || 0)
+      const name = getMenuItemTitle(item, chosenVariant?.label || entry.variant || '', entry.flavour || '')
+      return { id: key, itemId: item.id, name, price, qty: Number(entry.qty) || 0, variant: chosenVariant?.label || entry.variant || '', flavour: entry.flavour || '' }
+    }).filter(Boolean),
     [menu, cart],
   )
   const count = lines.reduce((a, l) => a + l.qty, 0)
   const sub = lines.reduce((a, l) => a + l.price * l.qty, 0)
 
-  const setQty = (id, q) => setCart((c) => {
-    const n = { ...c }
-    if (q <= 0) delete n[id]
-    else n[id] = Math.min(q, 30)
-    return n
-  })
+  const variantOptions = optionItem ? parseVariantList(optionItem.variants || []) : []
+  const flavourOptions = optionItem ? normalizeFlavorList(optionItem.flavours || []) : []
+
+  useEffect(() => {
+    if (!optionItem) return
+    const nextVariant = variantOptions[0]?.label || ''
+    const nextFlavor = flavourOptions[0] || ''
+    setOptionForm((current) => ({
+      variant: current.variant || nextVariant,
+      flavour: !current.flavour && nextFlavor ? nextFlavor : current.flavour || '',
+    }))
+  }, [optionItem, variantOptions, flavourOptions])
 
   const pickType = (t) => {
     setType(t)
     document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  const openOptionModal = (item) => {
+    const variants = parseVariantList(item.variants || [])
+    const flavours = normalizeFlavorList(item.flavours || [])
+    setOptionForm({ variant: variants[0]?.label || '', flavour: flavours[0] || '' })
+    setOptionItem(item)
+  }
+
+  const hasOptions = (item) => {
+    const variants = parseVariantList(item?.variants || [])
+    const flavours = normalizeFlavorList(item?.flavours || [])
+    return variants.length > 0 || flavours.length > 0
   }
 
   return (
@@ -169,6 +235,17 @@ export default function Customer() {
         </div>
       </nav>
 
+      <div className="wrap" style={{ marginTop: '1rem' }}>
+        <label className="muted small" htmlFor="customer-menu-search">Search menu</label>
+        <input
+          id="customer-menu-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by item, category or flavour..."
+          style={{ width: '100%', marginTop: '0.4rem' }}
+        />
+      </div>
+
       <main className="wrap">
         {!menuReady && <p className="muted pad">Menu load ho raha hai...</p>}
         {menuReady && menu.length === 0 && (
@@ -179,8 +256,9 @@ export default function Customer() {
         )}
         <div className="items">
           {shown.map((m) => {
-            const q = cart[m.id] || 0
+            const q = getItemQty(m.id)
             const out = m.available === false
+            const basePrice = resolveMenuItemPrice(m, parseVariantList(m.variants || [])[0] || null, normalizeFlavorList(m.flavours || [])[0] || '', Number(m.price) || 0)
             return (
               <article key={m.id} className={'item' + (out ? ' out' : '')}>
                 {m.image ? <img className="item-img" src={m.image} alt="" loading="lazy" /> : null}
@@ -192,9 +270,11 @@ export default function Customer() {
                   </div>
                   <p className="item-desc">{m.desc}</p>
                   <div className="item-foot">
-                    <span className="price">{money(m.price, s.currency)}</span>
+                    <span className="price">{money(basePrice, s.currency)}</span>
                     {out ? null : q === 0 ? (
-                      <button className="add" onClick={() => setQty(m.id, 1)}>Add</button>
+                      <button className="add" onClick={() => (hasOptions(m) ? openOptionModal(m) : addMenuItem(m))}>Add</button>
+                    ) : hasOptions(m) ? (
+                      <button className="add" onClick={() => openOptionModal(m)}>Add more ({q})</button>
                     ) : (
                       <Stepper q={q} onChange={(n) => setQty(m.id, n)} />
                     )}
@@ -256,6 +336,19 @@ export default function Customer() {
           }}
         />
       )}
+
+      {optionItem && (
+        <ItemOptionsModal
+          item={optionItem}
+          form={optionForm}
+          setForm={setOptionForm}
+          onClose={() => setOptionItem(null)}
+          onAdd={(variant, flavour) => {
+            addMenuItem(optionItem, variant || '', flavour || '')
+            setOptionItem(null)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -266,6 +359,60 @@ function Stepper({ q, onChange }) {
       <button aria-label="Decrease quantity" onClick={() => onChange(q - 1)}>-</button>
       <span>{q}</span>
       <button aria-label="Increase quantity" onClick={() => onChange(q + 1)}>+</button>
+    </div>
+  )
+}
+
+function ItemOptionsModal({ item, form, setForm, onClose, onAdd }) {
+  const variants = parseVariantList(item?.variants || [])
+  const flavours = normalizeFlavorList(item?.flavours || [])
+  const selectedVariant = variants.find((v) => v.label === form.variant) || variants[0] || null
+  const selectedFlavor = flavours.includes(form.flavour) ? form.flavour : (flavours[0] || '')
+  const previewPrice = resolveMenuItemPrice(item, selectedVariant, selectedFlavor, Number(item?.price) || 0)
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="modal card" onClick={(e) => e.stopPropagation()}>
+        <div className="bar">
+          <h2 className="h2">{item?.name}</h2>
+          <button type="button" className="x" onClick={onClose} aria-label="Close option menu">Close</button>
+        </div>
+
+        {variants.length > 0 && (
+          <>
+            <p className="muted small">Choose size</p>
+            <div className="seg" role="group" aria-label="Choose size">
+              {variants.map((option) => (
+                <button key={option.label} className={selectedVariant?.label === option.label ? 'on' : ''} type="button" onClick={() => setForm((x) => ({ ...x, variant: option.label }))}>
+                  {option.label} <small>{money(option.price, item?.currency || 'Rs.')}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {flavours.length > 0 && (
+          <>
+            <p className="muted small">Choose flavour</p>
+            <div className="seg" role="group" aria-label="Choose flavour">
+              {flavours.map((option) => (
+                <button key={option} className={selectedFlavor === option ? 'on' : ''} type="button" onClick={() => setForm((x) => ({ ...x, flavour: option }))}>
+                  {option}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <dl className="sum">
+          <div><dt>Price</dt><dd>{money(previewPrice, 'Rs.')}</dd></div>
+        </dl>
+
+        <div className="actions end">
+          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" onClick={() => onAdd(form.variant || selectedVariant?.label || '', form.flavour || selectedFlavor || '')}>Add to cart</button>
+        </div>
+      </div>
     </div>
   )
 }

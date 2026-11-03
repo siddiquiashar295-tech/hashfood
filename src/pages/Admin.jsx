@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { getBackend, useAuth, useMenu, useAdmins, useOrders, useSettings, isDemo } from '../store'
 import {
   FLOW, STATUS_LABEL, TYPES, money, orderCode, nextStatus, nextLabel, timeAgo, clock, startOfDay,
+  parseVariantList, normalizeFlavorList,
 } from '../util'
 import hashfoodLogo from '../../images/hashfood-logo.png'
 
@@ -305,18 +306,29 @@ function Receipt({ o, s, onClose }) {
 
 /* ------------------------------------------------------------------ Menu */
 
-const EMPTY_ITEM = { name: '', desc: '', price: '', category: '', image: '', available: true, popular: false }
+const EMPTY_ITEM = { name: '', desc: '', price: '', category: '', image: '', available: true, popular: false, variantsText: '', flavoursText: '' }
 
 function MenuTab({ menu, ready, s }) {
   const [edit, setEdit] = useState(null)
   const [delId, setDelId] = useState('')
   const [msg, setMsg] = useState('')
+  const [search, setSearch] = useState('')
 
   const groups = useMemo(() => {
     const g = {}
     menu.forEach((m) => { (g[m.category || 'Other'] ||= []).push(m) })
     return Object.entries(g)
   }, [menu])
+  const filteredGroups = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return groups
+    return groups
+      .map(([catName, items]) => [catName, items.filter((m) => {
+        const text = `${m.name || ''} ${m.desc || ''} ${(m.category || 'Other')} ${(Array.isArray(m.flavours) ? m.flavours.join(' ') : '')} ${(Array.isArray(m.variants) ? m.variants.map((v) => v.label || v.name || '').join(' ') : '')}`.toLowerCase()
+        return text.includes(q)
+      })])
+      .filter(([, items]) => items.length > 0)
+  }, [groups, search])
   const cats = Array.from(new Set([...(Array.isArray(s.categories) ? s.categories : []), ...groups.map(([c]) => c)]))
 
   const quick = async (m, patch) => (await getBackend()).saveMenuItem({ id: m.id, ...patch })
@@ -346,7 +358,18 @@ function MenuTab({ menu, ready, s }) {
         </div>
       )}
 
-      {groups.map(([c, items]) => (
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="muted small" htmlFor="admin-menu-search">Search menu</label>
+        <input
+          id="admin-menu-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by item, category, flavour or size..."
+          style={{ width: '100%', marginTop: '0.4rem' }}
+        />
+      </div>
+
+      {filteredGroups.map(([c, items]) => (
         <div key={c} className="mgroup">
           <h3 className="mcat">{c}</h3>
           <ul className="mlist">
@@ -355,13 +378,21 @@ function MenuTab({ menu, ready, s }) {
                 <div className="mname">
                   <b>{m.name}</b>
                   <span className="muted small">{m.desc}</span>
+                  {(Array.isArray(m.variants) && m.variants.length > 0 || Array.isArray(m.flavours) && m.flavours.length > 0) && (
+                    <span className="muted small">{Array.isArray(m.variants) && m.variants.length > 0 ? `Sizes: ${m.variants.map((v) => v.label || v.name || 'Option').join(', ')}` : ''}{Array.isArray(m.flavours) && m.flavours.length > 0 ? `${Array.isArray(m.variants) && m.variants.length > 0 ? ' • ' : ''}Flavours: ${m.flavours.join(', ')}` : ''}</span>
+                  )}
                 </div>
                 <span className="price">{money(m.price, s.currency)}</span>
                 <div className="actions">
                   <button className={'btn ghost sm' + (m.available === false ? '' : ' okish')} onClick={() => quick(m, { available: m.available === false })}>
                     {m.available === false ? 'Sold out' : 'Available'}
                   </button>
-                  <button className="btn ghost sm" onClick={() => setEdit({ ...EMPTY_ITEM, ...m })}>Edit</button>
+                  <button className="btn ghost sm" onClick={() => setEdit({
+                    ...EMPTY_ITEM,
+                    ...m,
+                    variantsText: Array.isArray(m.variants) ? m.variants.map((v) => `${v.label || v.name || 'Option'}:${v.price}`).join('\n') : '',
+                    flavoursText: Array.isArray(m.flavours) ? m.flavours.join(', ') : '',
+                  })}>Edit</button>
                   {delId === m.id ? (
                     <>
                       <button className="btn sm danger-fill" onClick={() => remove(m.id)}>Yes, delete</button>
@@ -391,19 +422,23 @@ function ItemForm({ item, cats, onClose }) {
   const save = async (e) => {
     e.preventDefault()
     if (!f.name.trim()) return setErr('Please enter the item name.')
-    const price = Number(f.price)
-    if (!(price >= 0) || f.price === '') return setErr('Please enter a valid price.')
+    const basePrice = Number(f.price)
+    if (!(basePrice >= 0) || f.price === '') return setErr('Please enter a valid price.')
     setBusy(true)
     setErr('')
     try {
+      const variants = parseVariantList(f.variantsText || (Array.isArray(f.variants) ? f.variants : []))
+      const flavours = normalizeFlavorList(f.flavoursText || (Array.isArray(f.flavours) ? f.flavours : []))
       const out = {
         name: f.name.trim(),
         desc: (f.desc || '').trim(),
-        price,
+        price: basePrice,
         category: (f.category || '').trim() || 'Other',
         image: (f.image || '').trim(),
         available: !!f.available,
         popular: !!f.popular,
+        variants: variants.length ? variants : [],
+        flavours: flavours,
       }
       if (f.id) out.id = f.id
       await (await getBackend()).saveMenuItem(out)
@@ -427,7 +462,7 @@ function ItemForm({ item, cats, onClose }) {
         <textarea id="i-desc" rows={2} value={f.desc} onChange={set('desc')} />
         <div className="two">
           <div>
-            <label htmlFor="i-price">Price</label>
+            <label htmlFor="i-price">Base price</label>
             <input id="i-price" inputMode="numeric" value={f.price} onChange={set('price')} />
           </div>
           <div>
@@ -436,6 +471,10 @@ function ItemForm({ item, cats, onClose }) {
             <datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
         </div>
+        <label htmlFor="i-variants">Variant prices (optional)</label>
+        <textarea id="i-variants" rows={3} value={f.variantsText ?? ''} onChange={set('variantsText')} placeholder={'Small:700\nMedium:1100\nLarge:1500'} />
+        <label htmlFor="i-flavours">Flavours (optional)</label>
+        <textarea id="i-flavours" rows={2} value={f.flavoursText ?? ''} onChange={set('flavoursText')} placeholder={'Cheese, Tikka, Fajita'} />
         <label htmlFor="i-img">Image URL (optional)</label>
         <input id="i-img" value={f.image} onChange={set('image')} placeholder="https://..." />
         <label className="check"><input type="checkbox" checked={!!f.available} onChange={set('available')} /> Available</label>

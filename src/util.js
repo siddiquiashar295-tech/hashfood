@@ -2,6 +2,82 @@ export const money = (n, cur = 'Rs.') => `${cur} ${Math.round(Number(n) || 0).to
 
 export const orderCode = (id) => 'HF-' + String(id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase()
 
+export const normalizeFlavorList = (value) => {
+  const items = Array.isArray(value) ? value : String(value ?? '').split(/\n|,/) 
+  return [...new Set(items
+    .map((entry) => String(entry || '').trim())
+    .filter(Boolean)
+    .map((entry) => entry.replace(/\s+/g, ' ')))]
+}
+
+export const parseVariantList = (value) => {
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => {
+        if (!entry || typeof entry !== 'object') return null
+        const label = String(entry.label || entry.name || '').trim()
+        const price = Number(entry.price)
+        if (!label || !Number.isFinite(price)) return null
+        return { label, price }
+      })
+      .filter(Boolean)
+  }
+
+  const raw = typeof value === 'string' ? value.split(/\n|,/) : []
+  const result = []
+
+  for (const entry of raw) {
+    const text = String(entry || '').trim()
+    if (!text) continue
+
+    const match = text.match(/^(.+?)\s*[:\-]\s*(\d+(?:\.\d+)?)$/) || text.match(/^(.+?)\s+(\d+(?:\.\d+)?)$/)
+    const label = match ? match[1].trim() : text
+    const price = Number(match ? match[2] : text)
+    if (!label || !Number.isFinite(price)) continue
+    result.push({ label, price })
+  }
+
+  return result
+}
+
+export const resolveMenuItemPrice = (item, variant, flavour, fallback = Number(item?.price) || 0) => {
+  if (!item) return Number(fallback) || 0
+
+  const variants = Array.isArray(item.variants) ? item.variants.map((opt) => ({
+    label: String(opt?.label || opt?.name || '').trim(),
+    price: Number(opt?.price) || 0,
+  })).filter((opt) => opt.label && opt.price >= 0) : []
+
+  if (variants.length > 0) {
+    if (variant && typeof variant === 'object') {
+      const selected = variants.find((opt) => opt.label.toLowerCase() === String(variant.label || '').trim().toLowerCase())
+      if (selected) return selected.price
+      return Number(variant.price) || variants[0].price
+    }
+
+    if (typeof variant === 'string' && variant.trim()) {
+      const selected = variants.find((opt) => opt.label.toLowerCase() === variant.trim().toLowerCase())
+      if (selected) return selected.price
+    }
+
+    return variants[0].price
+  }
+
+  if (typeof flavour === 'string' && flavour.trim() && Array.isArray(item.flavours)) {
+    const list = normalizeFlavorList(item.flavours)
+    if (list.includes(flavour.trim())) return Number(fallback) || 0
+  }
+
+  return Number(fallback) || 0
+}
+
+export const getMenuItemTitle = (item, variant, flavour) => {
+  if (!item) return ''
+  const label = typeof variant === 'string' && variant.trim() ? ` (${variant.trim()})` : ''
+  const flavor = typeof flavour === 'string' && flavour.trim() ? ` • ${flavour.trim()}` : ''
+  return `${item.name}${label}${flavor}`
+}
+
 export const TYPES = {
   delivery: { label: 'Delivery', hint: 'To your door' },
   takeaway: { label: 'Takeaway', hint: 'Pick up yourself' },
