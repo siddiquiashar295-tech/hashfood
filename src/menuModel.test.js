@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseVariantList, resolveMenuItemPrice, normalizeFlavorList } from './util.js'
+import { parseVariantList, resolveMenuItemPrice, normalizeFlavorList, totals } from './util.js'
 
 test('parseVariantList converts size/portion labels into usable price options', () => {
   assert.deepEqual(parseVariantList('Small:600, Medium:900, Large:1200'), [
@@ -38,4 +38,19 @@ test('normalizeFlavorList trims and filters invalid flavor values', () => {
     'Creamy Tikka',
     'Peri Peri',
   ])
+})
+
+test('totals subtract a configured percentage as a discount from the bill', () => {
+  const result = totals(
+    [{ price: 500, qty: 2 }],
+    'takeaway',
+    { deliveryFee: 0, freeDeliveryAbove: 0, taxPct: 10 }
+  )
+
+  assert.deepEqual(result, {
+    subtotal: 1000,
+    deliveryFee: 0,
+    tax: 100,
+    total: 900,
+  })
 })

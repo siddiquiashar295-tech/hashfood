@@ -290,7 +290,7 @@ function Receipt({ o, s, onClose }) {
           <hr />
           <div className="r-row"><span>Subtotal</span><span>{money(o.subtotal, s.currency)}</span></div>
           {o.deliveryFee > 0 && <div className="r-row"><span>Delivery</span><span>{money(o.deliveryFee, s.currency)}</span></div>}
-          {o.tax > 0 && <div className="r-row"><span>Tax</span><span>{money(o.tax, s.currency)}</span></div>}
+          {o.tax > 0 && <div className="r-row"><span>Discount</span><span>-{money(o.tax, s.currency)}</span></div>}
           <div className="r-row r-total"><span>Total</span><span>{money(o.total, s.currency)}</span></div>
           <p className="center">Payment: {o.payment}</p>
           <p className="center">Thank you! See you again.</p>
@@ -1029,7 +1029,7 @@ function SettingsTab({ s }) {
           <div><label htmlFor="s-fee">Delivery fee</label><input id="s-fee" inputMode="numeric" value={f.deliveryFee} onChange={set('deliveryFee')} /></div>
           <div><label htmlFor="s-free">Free delivery above</label><input id="s-free" inputMode="numeric" value={f.freeDeliveryAbove} onChange={set('freeDeliveryAbove')} /></div>
           <div><label htmlFor="s-min">Minimum order</label><input id="s-min" inputMode="numeric" value={f.minOrder} onChange={set('minOrder')} /></div>
-          <div><label htmlFor="s-tax">Tax (%)</label><input id="s-tax" inputMode="decimal" value={f.taxPct} onChange={set('taxPct')} /></div>
+          <div><label htmlFor="s-tax">Discount (%)</label><input id="s-tax" inputMode="decimal" value={f.taxPct} onChange={set('taxPct')} /></div>
           <div><label htmlFor="s-tables">Number of tables</label><input id="s-tables" inputMode="numeric" value={f.tables} onChange={set('tables')} /></div>
           <div></div>
         </div>

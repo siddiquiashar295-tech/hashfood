@@ -141,6 +141,7 @@ export const totals = (items, type, s) => {
   const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0)
   const free = s.freeDeliveryAbove > 0 && subtotal >= s.freeDeliveryAbove
   const deliveryFee = type === 'delivery' && !free ? Number(s.deliveryFee) || 0 : 0
-  const tax = Math.round((subtotal * (Number(s.taxPct) || 0)) / 100)
-  return { subtotal, deliveryFee, tax, total: subtotal + deliveryFee + tax }
+  const discountPct = Number(s.taxPct) || 0
+  const discount = Math.min(Math.round((subtotal * discountPct) / 100), subtotal)
+  return { subtotal, deliveryFee, tax: discount, total: subtotal + deliveryFee - discount }
 }

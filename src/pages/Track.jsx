@@ -85,7 +85,7 @@ export default function Track({ id }) {
               <dl className="sum">
                 <div><dt>Subtotal</dt><dd>{money(o.subtotal, s.currency)}</dd></div>
                 {o.deliveryFee > 0 && <div><dt>Delivery</dt><dd>{money(o.deliveryFee, s.currency)}</dd></div>}
-                {o.tax > 0 && <div><dt>Tax</dt><dd>{money(o.tax, s.currency)}</dd></div>}
+                {o.tax > 0 && <div><dt>Discount</dt><dd>-{money(o.tax, s.currency)}</dd></div>}
                 <div className="grand"><dt>Total ({o.payment})</dt><dd>{money(o.total, s.currency)}</dd></div>
               </dl>
               <p className="muted small">

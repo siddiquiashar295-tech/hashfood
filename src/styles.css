@@ -880,9 +880,11 @@ textarea { resize: vertical; }
 .receipt-wrap { margin: auto; display: grid; gap: 12px; width: min(340px, 94vw); }
 .receipt {
   background: #fff;
-  color: #111;
+  color: #111111;
   font-family: 'Courier New', monospace;
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 700;
   padding: 20px 18px;
   border-radius: 10px;
   display: grid;
@@ -891,15 +893,16 @@ textarea { resize: vertical; }
 }
 .receipt h2 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
-  font-size: 28px;
+  font-size: 30px;
+  color: #111111;
 }
-.receipt hr { border: 0; border-top: 1px dashed #777; margin: 6px 0; width: 100%; }
-.r-row { display: flex; justify-content: space-between; gap: 12px; }
-.r-total { font-weight: 700; font-size: 15px; border-top: 1px solid #111; padding-top: 6px; margin-top: 4px; }
+.receipt hr { border: 0; border-top: 1px dashed #3d3d3d; margin: 6px 0; width: 100%; }
+.r-row { display: flex; justify-content: space-between; gap: 12px; color: #111111; font-weight: 700; }
+.r-total { font-weight: 800; font-size: 16px; border-top: 1px solid #111; padding-top: 6px; margin-top: 4px; color: #111111; }
 .receipt-actions { display: flex; gap: 10px; justify-content: center; }
 
 @media print {

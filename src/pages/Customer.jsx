@@ -436,7 +436,7 @@ function Drawer({ s, lines, type, setType, setQty, onClose, onPlaced }) {
     const digits = f.phone.replace(/\D/g, '')
     if (!s.open) return setErr('The restaurant is currently closed.')
     if (lines.length === 0) return setErr('Your cart is empty.')
-    if (t.subtotal < s.minOrder) return setErr(`The minimum order must be ${money(s.minOrder, s.currency)}.`)
+    if (type === 'delivery' && t.subtotal < s.minOrder) return setErr(`The minimum order must be ${money(s.minOrder, s.currency)}.`)
     if (!f.name.trim()) return setErr('Please enter your name.')
     if (digits.length < 10 || digits.length > 13) return setErr('Please enter a valid phone number (for example, 0300 1234567).')
     if (type === 'delivery' && f.address.trim().length < 8) return setErr('Please enter a complete delivery address.')
@@ -530,7 +530,7 @@ function Drawer({ s, lines, type, setType, setQty, onClose, onPlaced }) {
                 {type === 'delivery' && (
                   <div><dt>Delivery</dt><dd>{t.deliveryFee ? money(t.deliveryFee, s.currency) : 'Free'}</dd></div>
                 )}
-                {t.tax > 0 && <div><dt>Tax ({s.taxPct}%)</dt><dd>{money(t.tax, s.currency)}</dd></div>}
+                {t.tax > 0 && <div><dt>Discount ({s.taxPct}%)</dt><dd>-{money(t.tax, s.currency)}</dd></div>}
                 <div className="grand"><dt>Total</dt><dd>{money(t.total, s.currency)}</dd></div>
               </dl>
               <p className="muted small">Payment: cash {type === 'delivery' ? 'on delivery' : type === 'takeaway' ? 'at pickup' : 'at the table'}.</p>
