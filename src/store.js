@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_SETTINGS } from './seed'
+import { DEFAULT_SETTINGS } from './seed.js'
 import { backend as local } from './backend.local'
 
 // __DEMO__ is true only in `npm run build:demo`; without Firebase keys the site also falls back to demo mode.

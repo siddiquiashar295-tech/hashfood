@@ -6,7 +6,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
   createUserWithEmailAndPassword, updateProfile,
 } from 'firebase/auth'
-import { DEFAULT_SETTINGS, SEED_MENU } from './seed'
+import { DEFAULT_SETTINGS, SEED_MENU } from './seed.js'
 
 const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -74,6 +74,9 @@ export const backend = {
   },
   async updateOrder(id, patch) {
     await updateDoc(doc(db, 'orders', id), patch)
+  },
+  async deleteOrder(id) {
+    await deleteDoc(doc(db, 'orders', id))
   },
   async saveMenuItem(item) {
     const { id, ...data } = item

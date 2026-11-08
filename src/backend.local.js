@@ -1,5 +1,5 @@
 // Demo backend: keeps everything in the browser (localStorage, or memory if blocked).
-import { DEFAULT_SETTINGS, SEED_MENU } from './seed'
+import { DEFAULT_SETTINGS, SEED_MENU } from './seed.js'
 
 const KEY = 'hashfood-demo-v1'
 const mem = {}
@@ -73,6 +73,10 @@ export const backend = {
   },
   async updateOrder(id, patch) {
     state = { ...state, orders: state.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }
+    save()
+  },
+  async deleteOrder(id) {
+    state = { ...state, orders: state.orders.filter((o) => o.id !== id) }
     save()
   },
   async saveMenuItem(item) {

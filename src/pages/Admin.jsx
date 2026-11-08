@@ -208,6 +208,7 @@ function Orders({ orders, s, onReceipt }) {
 
 function OrderCard({ o, s, onReceipt }) {
   const [askCancel, setAskCancel] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const next = nextStatus(o)
   const done = o.status === 'completed' || o.status === 'cancelled'
@@ -222,6 +223,18 @@ function OrderCard({ o, s, onReceipt }) {
     }
     setBusy(false)
     setAskCancel(false)
+  }
+
+  const del = async () => {
+    setBusy(true)
+    try {
+      await (await getBackend()).deleteOrder(o.id)
+      showAdminAlert('Order deleted from history.')
+    } catch (e) {
+      showAdminAlert(e?.message || 'Could not delete the order.')
+    }
+    setBusy(false)
+    setAskDelete(false)
   }
 
   return (
@@ -258,6 +271,13 @@ function OrderCard({ o, s, onReceipt }) {
             <>
               <button className="btn sm danger-fill" disabled={busy} onClick={() => move('cancelled')}>Yes, cancel it</button>
               <button className="btn ghost sm" onClick={() => setAskCancel(false)}>No</button>
+            </>
+          )}
+          {done && !askDelete && <button className="btn ghost sm danger" onClick={() => setAskDelete(true)}>Delete</button>}
+          {askDelete && (
+            <>
+              <button className="btn sm danger-fill" disabled={busy} onClick={del}>Yes, delete it</button>
+              <button className="btn ghost sm" onClick={() => setAskDelete(false)}>No</button>
             </>
           )}
           {!done && next && !askCancel && (

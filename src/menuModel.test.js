@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { backend } from './backend.local.js'
 import { parseVariantList, resolveMenuItemPrice, normalizeFlavorList, totals } from './util.js'
 
 test('parseVariantList converts size/portion labels into usable price options', () => {
@@ -53,4 +54,27 @@ test('totals subtract a configured percentage as a discount from the bill', () =
     tax: 100,
     total: 900,
   })
+})
+
+test('deleteOrder removes a completed order from the demo backend state', async () => {
+  const orderId = await backend.createOrder({
+    type: 'takeaway',
+    status: 'completed',
+    payment: 'Cash',
+    name: 'Ali',
+    phone: '03001234567',
+    address: '',
+    table: 0,
+    note: '',
+    items: [{ id: 'i1', name: 'Burger', qty: 1, price: 500 }],
+    subtotal: 500,
+    deliveryFee: 0,
+    tax: 0,
+    total: 500,
+  })
+
+  await backend.deleteOrder(orderId)
+
+  const orders = await new Promise((resolve) => backend.subscribeOrders(resolve))
+  assert.ok(!orders.some((order) => order.id === orderId))
 })
