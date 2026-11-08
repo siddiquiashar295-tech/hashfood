@@ -270,19 +270,37 @@ function OrderCard({ o, s, onReceipt }) {
 }
 
 function Receipt({ o, s, onClose }) {
+  const [mode, setMode] = useState('bill')
+
   return (
-    <div className="scrim" onClick={onClose}>
+    <div className="scrim receipt-scrim" onClick={onClose}>
       <div className="receipt-wrap" onClick={(e) => e.stopPropagation()}>
-        <div className="receipt" id="receipt">
-          <h2>{s.name}</h2>
-          <p className="center">{s.tagline}</p>
-          <p className="center">{s.address}</p>
-          <p className="center">{s.phone}</p>
-          <hr />
-          <p>Order: {orderCode(o.id)} · {TYPES[o.type]?.label}{o.type === 'dinein' ? ` (Table ${o.table})` : ''}</p>
-          <p>{new Date(o.createdAt).toLocaleString('en-GB')}</p>
-          <p>{o.name} · {o.phone}</p>
-          {o.type === 'delivery' && <p>{o.address}</p>}
+        <div className="receipt-tabs" role="tablist" aria-label="Receipt type">
+          <button type="button" className={mode === 'bill' ? 'btn' : 'btn ghost'} onClick={() => setMode('bill')}>Bill Receipt</button>
+          <button type="button" className={mode === 'order' ? 'btn' : 'btn ghost'} onClick={() => setMode('order')}>Order Receipt</button>
+        </div>
+
+        <div className={`receipt ${mode === 'bill' ? '' : 'hidden-for-print'}`} id="receipt">
+          <header className="receipt-head">
+            <div className="receipt-brand">{s.name}</div>
+            <div className="receipt-label">Customer Bill</div>
+          </header>
+
+          <p className="receipt-inline">{s.tagline}</p>
+          <p className="receipt-inline">{s.address}</p>
+          <p className="receipt-inline">{s.phone}</p>
+
+          <div className="receipt-meta">
+            <span>Order: {orderCode(o.id)}</span>
+            <span>{TYPES[o.type]?.label}</span>
+          </div>
+          <div className="receipt-meta">
+            <span>{new Date(o.createdAt).toLocaleString('en-GB')}</span>
+            {o.type === 'dinein' && <span>Table {o.table}</span>}
+          </div>
+          <p className="receipt-inline">{o.name} · {o.phone}</p>
+          {o.type === 'delivery' && <p className="receipt-inline">{o.address}</p>}
+
           <hr />
           {o.items.map((l) => (
             <div className="r-row" key={l.id}><span>{l.qty} x {l.name}</span><span>{money(l.price * l.qty, s.currency)}</span></div>
@@ -295,8 +313,38 @@ function Receipt({ o, s, onClose }) {
           <p className="center">Payment: {o.payment}</p>
           <p className="center">Thank you! See you again.</p>
         </div>
+
+        <div className={`receipt receipt-order ${mode === 'order' ? '' : 'hidden-for-print'}`} id="order-receipt">
+          <header className="receipt-head receipt-head-order">
+            <div className="receipt-brand">{s.name}</div>
+            <div className="receipt-label">Kitchen Copy</div>
+          </header>
+
+          <div className="receipt-meta">
+            <span>Order: {orderCode(o.id)}</span>
+            <span>{TYPES[o.type]?.label}</span>
+          </div>
+          <div className="receipt-meta">
+            <span>{new Date(o.createdAt).toLocaleString('en-GB')}</span>
+            {o.type === 'dinein' && <span>Table {o.table}</span>}
+          </div>
+          <p className="receipt-inline">Customer: {o.name}</p>
+          <p className="receipt-inline">Phone: {o.phone}</p>
+          {o.type === 'delivery' && <p className="receipt-inline">Address: {o.address}</p>}
+          {o.note && <p className="receipt-inline">Note: {o.note}</p>}
+
+          <hr />
+          {o.items.map((l) => (
+            <div className="r-row" key={l.id}><span>{l.qty} x {l.name}</span><span>{money(l.price * l.qty, s.currency)}</span></div>
+          ))}
+          <hr />
+          <div className="r-row"><span>Subtotal</span><span>{money(o.subtotal, s.currency)}</span></div>
+          {o.deliveryFee > 0 && <div className="r-row"><span>Delivery</span><span>{money(o.deliveryFee, s.currency)}</span></div>}
+          <div className="r-row r-total"><span>Order Total</span><span>{money(o.total, s.currency)}</span></div>
+        </div>
+
         <div className="receipt-actions">
-          <button className="btn" onClick={() => window.print()}>Print</button>
+          <button className="btn" onClick={() => window.print()}>Print {mode === 'bill' ? 'Bill Receipt' : 'Order Receipt'}</button>
           <button className="btn ghost" onClick={onClose}>Close</button>
         </div>
       </div>
