@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import Customer from './pages/Customer'
 import Track from './pages/Track'
 import Admin from './pages/Admin'
-import { useSettings } from './store'
+import { getBackend, useSettings } from './store'
+import { registerBackgroundNotifications, ensureNotificationPermission } from './notifications'
 
 // Routes support both the hash format and direct deployment paths: /admin, /admin/hashfood, /track/<id>.
 const readRoute = () => {
@@ -37,6 +38,22 @@ export default function App() {
   useEffect(() => {
     document.title = route.page === 'admin' ? `${s.name} Admin` : s.name
   }, [route.page, s.name])
+
+  useEffect(() => {
+    const setup = async () => {
+      try {
+        await registerBackgroundNotifications()
+        const permission = await ensureNotificationPermission()
+        if (permission === 'granted') {
+          const backend = await getBackend()
+          if (backend?.requestPushToken) await backend.requestPushToken(import.meta.env.VITE_FIREBASE_VAPID_KEY)
+        }
+      } catch (e) {
+        // Ignore push setup issues in unsupported browsers or during demo mode.
+      }
+    }
+    setup()
+  }, [])
 
   if (route.page === 'admin') return <Admin />
   if (route.page === 'track') return <Track id={route.id} />

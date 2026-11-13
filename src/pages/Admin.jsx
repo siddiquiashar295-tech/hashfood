@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getBackend, useAuth, useMenu, useAdmins, useOrders, useSettings, isDemo } from '../store'
+import { showOrderNotification } from '../notifications'
 import {
   FLOW, STATUS_LABEL, TYPES, money, orderCode, nextStatus, nextLabel, timeAgo, clock, startOfDay,
   parseVariantList, normalizeFlavorList,
@@ -85,7 +86,11 @@ function Panel({ s, user }) {
     if (seen.current) {
       let fresh = false
       ids.forEach((id) => { if (!seen.current.has(id)) fresh = true })
-      if (fresh) beep()
+      if (fresh) {
+        beep()
+        const incoming = orders.filter((o) => o.status === 'new' && !seen.current.has(o.id))
+        incoming.forEach((order) => showOrderNotification(order))
+      }
     }
     seen.current = ids
   }, [orders])

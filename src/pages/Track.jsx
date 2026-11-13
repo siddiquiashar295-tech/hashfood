@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useOrder, useSettings } from '../store'
+import { ensureNotificationPermission, showOrderNotification } from '../notifications'
 import { FLOW, STATUS_LABEL, TYPES, money, orderCode, clock } from '../util'
 
 const MESSAGE = {
@@ -31,6 +32,20 @@ export default function Track({ id }) {
     }, 4000)
     return () => window.clearTimeout(t)
   }, [toast])
+
+  useEffect(() => {
+    if (!o || !o.id) return undefined
+    ensureNotificationPermission().catch(() => {})
+    const seenKey = `hashfood-notify-${o.id}`
+    const previous = sessionStorage.getItem(seenKey) || ''
+    if (o.status && previous !== o.status) {
+      if (['ready', 'completed', 'cancelled', 'new'].includes(o.status)) {
+        showOrderNotification(o)
+      }
+      try { sessionStorage.setItem(seenKey, o.status) } catch (e) { /* ignore */ }
+    }
+    return undefined
+  }, [o])
 
   const msg = o ? (typeof MESSAGE[o.status] === 'object' ? MESSAGE[o.status][o.type] : MESSAGE[o.status]) : ''
   const flow = o ? FLOW[o.type] || FLOW.takeaway : []

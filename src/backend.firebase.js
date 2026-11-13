@@ -6,6 +6,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
   createUserWithEmailAndPassword, updateProfile,
 } from 'firebase/auth'
+import { getMessaging, getToken, onMessage } from 'firebase/messaging'
 import { DEFAULT_SETTINGS, SEED_MENU } from './seed.js'
 
 const app = initializeApp({
@@ -19,6 +20,7 @@ const app = initializeApp({
 })
 const db = getFirestore(app)
 const auth = getAuth(app)
+const messaging = typeof window !== 'undefined' ? getMessaging(app) : null
 const DEFAULT_OWNER_EMAIL = 'hashfoodweb@gmail.com'
 
 const withId = (d) => ({ id: d.id, ...d.data() })
@@ -123,6 +125,34 @@ export const backend = {
       }
       cb(u ? { email: u.email } : null)
     })
+  },
+  async requestPushToken(vapidKey) {
+    if (!messaging || typeof window === 'undefined' || !('Notification' in window)) return null
+    if (Notification.permission !== 'granted') return null
+
+    const token = await getToken(messaging, {
+      vapidKey: vapidKey || import.meta.env.VITE_FIREBASE_VAPID_KEY || undefined,
+    })
+
+    if (!token) return null
+
+    try {
+      await setDoc(doc(db, 'pushTokens', token), {
+        token,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        platform: navigator.userAgent || 'unknown',
+        enabled: true,
+      }, { merge: true })
+    } catch (e) {
+      // Token registration is best effort; do not block the UI if Firestore is unavailable.
+    }
+
+    return token
+  },
+  onForegroundMessage(cb) {
+    if (!messaging || typeof window === 'undefined') return () => {}
+    return onMessage(messaging, cb)
   },
   async login(email, password) {
     try {

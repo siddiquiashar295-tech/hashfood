@@ -42,6 +42,15 @@ npm run dev          # Firebase keys na hon to demo mode (data sirf browser mein
 - Order mein total customer ke browser se aata hai. Pehle version mein admin ko order dekh kar confirm karna chahiye.
   Agar baad mein online payment jorein to total server (Cloud Function) par dobara hisab karna zaroori hai.
 
+## Mobile notification setup
+
+Ab website ke browser mein order status ke liye browser notification ka support add ho gaya hai.
+
+- Customer ya admin site khol kar browser se "Allow notifications" enable karna hoga.
+- Agar website band ho ya background mein ho, to actual closed-page mobile alert ke liye Firebase Cloud Messaging (FCM) plus service worker backend setup zaroori hai.
+- `public/firebase-messaging-sw.js` file ready hai, aur production mein Firebase project ke messaging sender ID / config ke sath verify karna hai.
+- Cloud Function ya backend se push message bhej kar `new` / `ready` / `completed` order ka notification trigger kiya ja sakta hai.
+
 ## Is version mein kya nahi hai
 
 - Online payment (sirf cash).

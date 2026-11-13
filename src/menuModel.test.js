@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { backend } from './backend.local.js'
-import { parseVariantList, resolveMenuItemPrice, normalizeFlavorList, totals } from './util.js'
+import { parseVariantList, resolveMenuItemPrice, normalizeFlavorList, totals, buildOrderNotification } from './util.js'
 
 test('parseVariantList converts size/portion labels into usable price options', () => {
   assert.deepEqual(parseVariantList('Small:600, Medium:900, Large:1200'), [
@@ -53,6 +53,22 @@ test('totals subtract a configured percentage as a discount from the bill', () =
     deliveryFee: 0,
     tax: 100,
     total: 900,
+  })
+})
+
+test('buildOrderNotification creates a helpful alert for new incoming orders', () => {
+  const notification = buildOrderNotification({
+    type: 'delivery',
+    status: 'new',
+    id: 'abc123',
+    name: 'Ali',
+    total: 1250,
+  })
+
+  assert.deepEqual(notification, {
+    title: 'New HashFood order',
+    body: 'Ali placed a delivery order worth Rs. 1,250. Order code: HF-ABC12.',
+    tag: 'hashfood-order-abc123',
   })
 })
 

@@ -2,6 +2,47 @@ export const money = (n, cur = 'Rs.') => `${cur} ${Math.round(Number(n) || 0).to
 
 export const orderCode = (id) => 'HF-' + String(id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase()
 
+export const buildOrderNotification = (order = {}, ctx = {}) => {
+  const id = String(order.id || ctx.id || 'order')
+  const code = orderCode(id)
+  const typeLabel = TYPES[order.type]?.label?.toLowerCase() || 'order'
+  const customer = String(order.name || ctx.name || 'Customer').trim() || 'Customer'
+  const total = money(Number(order.total) || 0, 'Rs.')
+
+  switch (order.status) {
+    case 'new':
+      return {
+        title: 'New HashFood order',
+        body: `${customer} placed a ${typeLabel} order worth ${total}. Order code: ${code}.`,
+        tag: `hashfood-order-${id}`,
+      }
+    case 'ready':
+      return {
+        title: 'Your order is ready',
+        body: `Order ${code} is ready. Please check the tracker for the latest update.`,
+        tag: `hashfood-order-${id}`,
+      }
+    case 'completed':
+      return {
+        title: 'Order complete',
+        body: `Order ${code} has been completed. Thank you for ordering with HashFood.`,
+        tag: `hashfood-order-${id}`,
+      }
+    case 'cancelled':
+      return {
+        title: 'Order cancelled',
+        body: `Order ${code} was cancelled. Please contact the restaurant for details.`,
+        tag: `hashfood-order-${id}`,
+      }
+    default:
+      return {
+        title: 'HashFood order update',
+        body: `${customer}'s ${typeLabel} order ${code} has a new status: ${STATUS_LABEL[order.status] || 'Updated'}.`,
+        tag: `hashfood-order-${id}`,
+      }
+  }
+}
+
 export const normalizeFlavorList = (value) => {
   const items = Array.isArray(value) ? value : String(value ?? '').split(/\n|,/) 
   return [...new Set(items
