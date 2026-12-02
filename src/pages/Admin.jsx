@@ -73,6 +73,7 @@ const TABS = [
 
 function Panel({ s, user }) {
   const [tab, setTab] = useState('orders')
+  const [navOpen, setNavOpen] = useState(false)
   const [orders] = useOrders()
   const [menu, menuReady] = useMenu()
   const [admins, adminsReady] = useAdmins()
@@ -113,7 +114,10 @@ function Panel({ s, user }) {
             <img src={hashfoodLogo} alt={s.name} className="brand-logo" />
             <span className="brand-name">{s.name} <small>Admin</small></span>
           </a>
-          <div className="top-actions">
+          <button className="nav-toggle" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} aria-label="Toggle admin menu">
+            Menu
+          </button>
+          <div className={'top-actions' + (navOpen ? ' open' : '')}>
             <div className="user-badge" title={`Logged in as ${user?.email || 'unknown'}`}>
               <span className="muted small">Logged in as</span>
               <strong>{user?.email || 'Unknown admin'}</strong>
@@ -121,8 +125,8 @@ function Panel({ s, user }) {
             <button className={'pill btn-pill ' + (s.open ? 'ok' : 'bad')} onClick={toggleOpen} title="Restaurant open or closed">
               {s.open ? 'Open' : 'Closed'}
             </button>
-            <a className="link-btn" href="#">Website</a>
-            <button className="link-btn" onClick={async () => (await getBackend()).logout()}>Logout</button>
+            <a className="link-btn" href="#" onClick={() => setNavOpen(false)}>Website</a>
+            <button className="link-btn" onClick={async () => { setNavOpen(false); await (await getBackend()).logout() }}>Logout</button>
           </div>
         </div>
       </header>
@@ -256,8 +260,8 @@ function OrderCard({ o, s, onReceipt }) {
       </div>
 
       <ul className="lines flat">
-        {o.items.map((l) => (
-          <li key={l.id}><span>{l.qty} x {l.name}</span><span>{money(l.price * l.qty, s.currency)}</span></li>
+        {(Array.isArray(o.items) ? o.items : []).map((l, index) => (
+          <li key={l.id || `${o.id}-item-${index}`}><span>{l.qty || 1} x {l.name || 'Item'}</span><span>{money((Number(l.price) || 0) * (Number(l.qty) || 1), s.currency)}</span></li>
         ))}
       </ul>
       {o.note && <p className="note">Note: {o.note}</p>}
@@ -899,10 +903,13 @@ function Sales({ orders, s }) {
 
   const top = useMemo(() => {
     const m = {}
-    sold.forEach((o) => o.items.forEach((l) => {
-      const x = (m[l.name] ||= { name: l.name, qty: 0, sum: 0 })
-      x.qty += l.qty
-      x.sum += l.qty * l.price
+    sold.forEach((o) => (Array.isArray(o.items) ? o.items : []).forEach((l) => {
+      const name = l.name || 'Item'
+      const qty = Number(l.qty) || 1
+      const price = Number(l.price) || 0
+      const x = (m[name] ||= { name, qty: 0, sum: 0 })
+      x.qty += qty
+      x.sum += qty * price
     }))
     return Object.values(m).sort((a, b) => b.qty - a.qty).slice(0, 8)
   }, [sold])
