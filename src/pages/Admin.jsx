@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { getBackend, useAuth, useMenu, useAdmins, useOrders, useSettings, isDemo } from '../store'
 import { showOrderNotification } from '../notifications'
 import {
@@ -10,6 +10,36 @@ import hashfoodLogo from '../../images/hashfood-logo.png'
 const DEMO_EMAIL = 'admin@hashfood.demo'
 const DEMO_PASSWORD = 'admin123'
 
+class AdminErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  componentDidCatch(error, info) {
+    console.error('Admin panel runtime error:', error, info)
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="site login-page">
+          <div className="card" style={{ width: 'min(520px, 100%)' }}>
+            <h1 className="h2">Admin panel error</h1>
+            <p className="muted">The page stopped unexpectedly. Please reload and try again.</p>
+            <button className="btn block" onClick={() => window.location.reload()} style={{ marginTop: 16 }}>Reload panel</button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 const showAdminAlert = (message) => {
   if (typeof window !== 'undefined') {
     try { window.alert(message) } catch (e) { /* ignore */ }
@@ -17,6 +47,14 @@ const showAdminAlert = (message) => {
 }
 
 export default function Admin() {
+  return (
+    <AdminErrorBoundary>
+      <AdminContent />
+    </AdminErrorBoundary>
+  )
+}
+
+function AdminContent() {
   const [user, ready] = useAuth()
   const [s] = useSettings()
 
@@ -882,13 +920,13 @@ function Sales({ orders, s }) {
   const sold = inRange.filter((o) => o.status === 'completed')
   const pending = inRange.filter((o) => o.status !== 'completed' && o.status !== 'cancelled')
   const cancelled = inRange.filter((o) => o.status === 'cancelled')
-  const revenue = sold.reduce((a, o) => a + o.total, 0)
+  const revenue = sold.reduce((a, o) => a + (Number(o?.total) || 0), 0)
 
   const resetSales = async () => {
     try {
       const backend = await getBackend()
-      const remaining = orders.filter((o) => o.status !== 'completed')
-      const completedIds = orders.filter((o) => o.status === 'completed').map((o) => o.id)
+      const remaining = safeOrders.filter((o) => o.status !== 'completed')
+      const completedIds = safeOrders.filter((o) => o.status === 'completed').map((o) => o.id)
       for (const id of completedIds) {
         await backend.updateOrder(id, { status: 'cancelled' })
       }
