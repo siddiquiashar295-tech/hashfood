@@ -74,9 +74,12 @@ const TABS = [
 function Panel({ s, user }) {
   const [tab, setTab] = useState('orders')
   const [navOpen, setNavOpen] = useState(false)
-  const [orders] = useOrders()
-  const [menu, menuReady] = useMenu()
-  const [admins, adminsReady] = useAdmins()
+  const [ordersRaw] = useOrders()
+  const [menuRaw, menuReady] = useMenu()
+  const [adminsRaw, adminsReady] = useAdmins()
+  const orders = Array.isArray(ordersRaw) ? ordersRaw : []
+  const menu = Array.isArray(menuRaw) ? menuRaw : []
+  const admins = Array.isArray(adminsRaw) ? adminsRaw : []
   const [receipt, setReceipt] = useState(null)
   const newCount = orders.filter((o) => o.status === 'new').length
 
@@ -176,10 +179,11 @@ function beep() {
 /* ---------------------------------------------------------------- Orders */
 
 function Orders({ orders, s, onReceipt }) {
+  const safeOrders = Array.isArray(orders) ? orders : []
   const [view, setView] = useState('active')
   const [kind, setKind] = useState('all')
   const active = (o) => o.status !== 'completed' && o.status !== 'cancelled'
-  const list = orders
+  const list = safeOrders
     .filter((o) => (view === 'active' ? active(o) : !active(o)))
     .filter((o) => kind === 'all' || o.type === kind)
     .sort((a, b) => (view === 'active' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt))
@@ -189,7 +193,7 @@ function Orders({ orders, s, onReceipt }) {
       <div className="bar">
         <div className="seg small">
           <button className={view === 'active' ? 'on' : ''} onClick={() => setView('active')}>
-            Active ({orders.filter(active).length})
+            Active ({safeOrders.filter(active).length})
           </button>
           <button className={view === 'done' ? 'on' : ''} onClick={() => setView('done')}>History</button>
         </div>
@@ -260,8 +264,8 @@ function OrderCard({ o, s, onReceipt }) {
       </div>
 
       <ul className="lines flat">
-        {(Array.isArray(o.items) ? o.items : []).map((l, index) => (
-          <li key={l.id || `${o.id}-item-${index}`}><span>{l.qty || 1} x {l.name || 'Item'}</span><span>{money((Number(l.price) || 0) * (Number(l.qty) || 1), s.currency)}</span></li>
+        {(Array.isArray(o?.items) ? o.items : []).map((l, index) => (
+          <div className="r-row" key={l?.id || `bill-${index}`}><span>{Number(l?.qty) || 1} x {l?.name || 'Item'}</span><span>{money((Number(l?.price) || 0) * (Number(l?.qty) || 1), s.currency)}</span></div>
         ))}
       </ul>
       {o.note && <p className="note">Note: {o.note}</p>}
@@ -331,8 +335,8 @@ function Receipt({ o, s, onClose }) {
           {o.type === 'delivery' && <p className="receipt-inline">{o.address}</p>}
 
           <hr />
-          {o.items.map((l) => (
-            <div className="r-row" key={l.id}><span>{l.qty} x {l.name}</span><span>{money(l.price * l.qty, s.currency)}</span></div>
+          {(Array.isArray(o?.items) ? o.items : []).map((l, index) => (
+            <div className="r-row" key={l?.id || `bill-${index}`}><span>{Number(l?.qty) || 1} x {l?.name || 'Item'}</span><span>{money((Number(l?.price) || 0) * (Number(l?.qty) || 1), s.currency)}</span></div>
           ))}
           <hr />
           <div className="r-row"><span>Subtotal</span><span>{money(o.subtotal, s.currency)}</span></div>
@@ -363,8 +367,8 @@ function Receipt({ o, s, onClose }) {
           {o.note && <p className="receipt-inline">Note: {o.note}</p>}
 
           <hr />
-          {o.items.map((l) => (
-            <div className="r-row" key={l.id}><span>{l.qty} x {l.name}</span><span>{money(l.price * l.qty, s.currency)}</span></div>
+          {(Array.isArray(o?.items) ? o.items : []).map((l, index) => (
+            <div className="r-row" key={l?.id || `kitchen-${index}`}><span>{Number(l?.qty) || 1} x {l?.name || 'Item'}</span><span>{money((Number(l?.price) || 0) * (Number(l?.qty) || 1), s.currency)}</span></div>
           ))}
           <hr />
           <div className="r-row"><span>Subtotal</span><span>{money(o.subtotal, s.currency)}</span></div>
@@ -870,10 +874,11 @@ function BannerTab({ s }) {
 /* ----------------------------------------------------------------- Sales */
 
 function Sales({ orders, s }) {
+  const safeOrders = Array.isArray(orders) ? orders : []
   const [range, setRange] = useState('today')
   const [confirmReset, setConfirmReset] = useState(false)
   const from = range === 'today' ? startOfDay() : range === '7' ? startOfDay() - 6 * 864e5 : range === '30' ? startOfDay() - 29 * 864e5 : 0
-  const inRange = orders.filter((o) => o.createdAt >= from)
+  const inRange = safeOrders.filter((o) => (Number(o?.createdAt) || 0) >= from)
   const sold = inRange.filter((o) => o.status === 'completed')
   const pending = inRange.filter((o) => o.status !== 'completed' && o.status !== 'cancelled')
   const cancelled = inRange.filter((o) => o.status === 'cancelled')
