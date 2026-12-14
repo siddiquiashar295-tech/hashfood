@@ -180,7 +180,7 @@ function Panel({ s, user }) {
         )}
         <nav className="tabs" aria-label="Admin sections">
           {TABS.map(([k, label]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setNavOpen(false); window.scrollTo(0, 0) }}>
               {label}{k === 'orders' && newCount > 0 ? <b className="count">{newCount}</b> : null}
             </button>
           ))}
